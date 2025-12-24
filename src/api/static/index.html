@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>PCA Image Explorer</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 30px;
+      }
+      input {
+        width: 80px;
+        padding: 5px;
+      }
+      button {
+        padding: 6px 12px;
+        margin-left: 5px;
+      }
+      img {
+        max-width: 80%;
+        margin: 10px;
+        border: 1px solid #ccc;
+      }
+      .row {
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <h3>Click a PCA point</h3>
+      <canvas
+        id="pcaCanvas"
+        width="600"
+        height="450"
+        style="border: 1px solid #ccc; cursor: default"
+      >
+      </canvas>
+
+      <h3>Original | Reconstructed | Difference</h3>
+      <img id="difference" style="max-width: 90%" />
+    </div>
+
+    <script>
+      const canvas = document.getElementById("pcaCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let points = [];
+      let scale = {};
+      let selectedIdx = null;
+      const RADIUS = 4;
+      const CLICK_RADIUS = 8;
+
+      // fetch PCA points
+      fetch("/pca/points")
+        .then((res) => res.json())
+        .then((data) => {
+          points = data.points;
+          computeScale();
+          drawPCA();
+        });
+
+      function computeScale() {
+        const xs = points.map((p) => p[0]);
+        const ys = points.map((p) => p[1]);
+
+        scale = {
+          minX: Math.min(...xs),
+          maxX: Math.max(...xs),
+          minY: Math.min(...ys),
+          maxY: Math.max(...ys),
+        };
+      }
+
+      function map(v, a, b, c, d) {
+        return c + ((v - a) * (d - c)) / (b - a);
+      }
+
+      function drawAxes() {
+        ctx.strokeStyle = "#888";
+        ctx.lineWidth = 1;
+
+        // X axis
+        ctx.beginPath();
+        ctx.moveTo(40, canvas.height - 40);
+        ctx.lineTo(canvas.width - 20, canvas.height - 40);
+        ctx.stroke();
+
+        // Y axis
+        ctx.beginPath();
+        ctx.moveTo(40, canvas.height - 40);
+        ctx.lineTo(40, 20);
+        ctx.stroke();
+
+        ctx.fillStyle = "black";
+        ctx.font = "12px Arial";
+        ctx.fillText("PC1", canvas.width / 2, canvas.height - 10);
+        ctx.save();
+        ctx.translate(10, canvas.height / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("PC2", 0, 0);
+        ctx.restore();
+      }
+
+      function drawLegend() {
+        const x = canvas.width - 150;
+        const y = 30;
+
+        ctx.font = "11px Arial";
+        ctx.fillStyle = "black";
+
+        // normal point
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillText("Image", x + 10, y);
+
+        // selected point
+        ctx.beginPath();
+        ctx.arc(x, y + 20, 6, 0, 2 * Math.PI);
+        ctx.fillStyle = "red";
+        ctx.fill();
+        ctx.fillText("Selected", x + 10, y + 20);
+      }
+
+      function drawPCA() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        drawAxes();
+        drawLegend();
+
+        ctx.font = "10px Arial";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+
+        points.forEach((p, i) => {
+          const x = map(p[0], scale.minX, scale.maxX, 40, canvas.width - 20);
+          const y = map(p[1], scale.minY, scale.maxY, canvas.height - 40, 20);
+
+          ctx.beginPath();
+          ctx.arc(x, y, i === selectedIdx ? 7 : RADIUS, 0, 2 * Math.PI);
+          ctx.fillStyle = i === selectedIdx ? "red" : "black";
+          ctx.fill();
+
+          ctx.fillStyle = i === selectedIdx ? "red" : "gray";
+          ctx.fillText(i.toString(), x + 6, y);
+        });
+      }
+
+      // find nearest point within threshold
+      // find nearest point within threshold
+      function findPoint(mx, my) {
+        let bestIdx = null;
+        let bestDist = CLICK_RADIUS;
+
+        points.forEach((p, i) => {
+          // UPDATED: Use 40 and canvas.height-40 to match drawPCA exactly
+          const x = map(p[0], scale.minX, scale.maxX, 40, canvas.width - 20);
+          const y = map(p[1], scale.minY, scale.maxY, canvas.height - 40, 20);
+
+          const d = Math.hypot(mx - x, my - y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        });
+
+        return bestIdx;
+      }
+
+      function getMousePos(canvas, evt) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+
+        return {
+          x: (evt.clientX - rect.left) * scaleX,
+          y: (evt.clientY - rect.top) * scaleY,
+        };
+      }
+
+      // mouse move → pointer cursor only on points
+      canvas.addEventListener("mousemove", (e) => {
+        const { x, y } = getMousePos(canvas, e);
+        const idx = findPoint(x, y);
+        canvas.style.cursor = idx !== null ? "pointer" : "default";
+      });
+
+      // click → select only if on point
+      canvas.addEventListener("click", (e) => {
+        const { x, y } = getMousePos(canvas, e);
+        const idx = findPoint(x, y);
+
+        if (idx !== null) {
+          selectedIdx = idx;
+          drawPCA();
+          document.getElementById("difference").src = `/difference/${idx}`;
+        }
+      });
+    </script>
+  </body>
+</html>
