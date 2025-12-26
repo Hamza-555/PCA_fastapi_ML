@@ -7,4 +7,4 @@ app = FastAPI(title="PCA Image Explorer")
 app.include_router(router)
 
 # serve frontend
-app.mount("/ui", StaticFiles(directory="src/api/static", html=True), name="static")
+app.mount("/", StaticFiles(directory="src/api/static", html=True), name="static")

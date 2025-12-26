@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+numpy
+matplotlib
+opencv-python-headless
+scikit-learn

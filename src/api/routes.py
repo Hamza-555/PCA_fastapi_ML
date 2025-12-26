@@ -31,11 +31,6 @@ def get_similar_and_different(idx, k=5):
     return similar, different
 
 
-@router.get("/")
-def root():
-    return {"status": "PCA API running"}
-
-
 @router.get("/pca/plot")
 def pca_plot():
     plt.figure(figsize=(8, 6))

@@ -1,0 +1,12 @@
+version: "3.9"
+
+services:
+  pca-app:
+    build: .
+    container_name: pca-fastapi
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./model:/app/model
+    restart: unless-stopped
