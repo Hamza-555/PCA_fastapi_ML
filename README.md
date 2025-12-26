@@ -43,13 +43,10 @@ docker run -p 8000:8000 hamza1201/pca-fastapi-project-pca-app
 - FastAPI-based REST API
 - Efficient model loading (loaded once at startup)
 - Clean separation: training / ML logic / API
-- JSON + image responses
 
 ### 🧑‍💻 Frontend
 - Minimal HTML + JavaScript (no frameworks)
 - Canvas-based interactive PCA plot
-- Pointer cursor on selectable points
-- Index labels for interpretability
 
 ### 📦 DevOps
 - Fully Dockerized
